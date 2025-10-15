@@ -1,0 +1,134 @@
+
+---
+
+## 8) Final `openapi.yaml` for SQL (IDs = integer)
+
+Put this at `docs/openapi.yaml`:
+
+```yaml
+openapi: 3.0.0
+info:
+  title: Primetrade Task API (MySQL)
+  version: "1.0.0"
+  description: Task API (MySQL) with JWT auth and role-based access
+
+servers:
+  - url: http://localhost:5000/api/v1
+
+paths:
+  /auth/register:
+    post:
+      summary: Register user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string }
+                password: { type: string }
+                role: { type: string, enum: [user, admin] }
+      responses:
+        '201': { description: Created }
+
+  /auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: OK }
+
+  /tasks:
+    get:
+      summary: Get tasks for logged-in user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+    post:
+      summary: Create task
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description]
+              properties:
+                title: { type: string }
+                description: { type: string }
+                status: { type: string, enum: [Pending, "In Progress", Completed] }
+      responses:
+        '201': { description: Created }
+
+  /tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Get task by id
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+    put:
+      summary: Update task
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                status: { type: string, enum: [Pending, "In Progress", Completed] }
+      responses:
+        '200': { description: Updated }
+    delete:
+      summary: Delete task (admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Deleted }
+        '403': { description: Forbidden }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Task:
+      type: object
+      properties:
+        id: { type: integer }
+        user_id: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [Pending, "In Progress", Completed] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
